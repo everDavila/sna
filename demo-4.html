@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prototipo Supervisión — Centro de Hallazgos (Opción A)</title>
+<style>
+  :root{
+    --blue: #0b57a4; --blue-dark:#063a6b; --card:#ffffff; --muted:#6b7280;
+    --glass: rgba(16,24,40,0.04); --success:#1b8a3e; --warning:#f59e0b; --danger:#e02424;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  html,body{height:100%;margin:0;background:#f4f6f8;color:#222}
+  .topbar{height:64px;background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 18px;justify-content:space-between}
+  .brand{font-weight:700}
+  .container{display:flex;min-height:calc(100vh - 64px)}
+  .sidebar{width:64px;background:#052a4b;color:#fff;padding:12px 8px;box-shadow:2px 0 0 rgba(0,0,0,0.06)}
+  .main{flex:1;padding:20px;overflow:auto}
+  .card{background:var(--card);border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 1px 0 rgba(16,24,40,0.04);border:1px solid var(--glass)}
+  .hdr-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .title{font-size:18px;font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--blue);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600}
+  .btn.ghost{background:#fff;border:1px solid var(--glass);color:#333}
+  .btn.sm{padding:4px 8px;font-size:12px}
+  .search{padding:8px;border-radius:6px;border:1px solid #e5e7eb;flex:1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 8px;border-bottom:1px solid #eef2f7;text-align:left}
+  th{background:#f8fafc;color:var(--muted);font-weight:600}
+  .badge{display:inline-block;padding:4px 8px;border-radius:999px;color:#fff;font-weight:600;font-size:11px}
+  .badge.ok{background:var(--success)}
+  .badge.warning{background:var(--warning)}
+  .badge.danger{background:var(--danger)}
+  .badge.gray{background:#9ca3af}
+  
+  /* KPI Strip */
+  .kpi-h-strip{display:flex;gap:12px;margin-bottom:12px}
+  .kpi-h-item{flex:1;background:#fff;padding:12px;border-radius:8px;border-left:4px solid #ddd;border: 1px solid var(--glass)}
+  .kpi-h-item.alta{border-left:4px solid var(--danger)}
+  .kpi-h-item.media{border-left:4px solid var(--warning)}
+  .kpi-h-item.baja{border-left:4px solid var(--success)}
+  .kpi-h-item h4{margin:0;font-size:12px;color:var(--muted);text-transform:uppercase}
+  .kpi-h-item .val{font-size:20px;font-weight:700;margin:4px 0}
+
+  /* Finding Card Mejorado */
+  .finding-group{margin-top:16px}
+  .finding-group-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .finding-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;transition: transform 0.1s}
+  .finding-card:hover{border-color:var(--blue);background:#fbfdff}
+  .f-header{display:flex;justify-content:space-between;align-items:flex-start}
+  .f-body{font-size:13px;color:#374151;line-height:1.4}
+  .f-footer{display:flex;justify-content:space-between;align-items:center;margin-top:4px;padding-top:8px;border-top:1px solid #f3f4f6}
+  .sugerencia{font-size:11px;color:var(--blue);background:#eff6ff;padding:4px 8px;border-radius:4px;font-weight:600}
+
+  .panel{position:fixed;right:0;top:64px;height:calc(100% - 64px);width:420px;background:#fff;box-shadow:-8px 0 30px rgba(0,0,0,0.1);padding:18px;transform:translateX(110%);transition:transform .3s ease;z-index:100;overflow:auto}
+  .panel.open{transform:translateX(0)}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#4b5563}
+  select, textarea, input{width:100%;padding:8px;border-radius:6px;border:1px solid #d1d5db;box-sizing:border-box}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SiAF‑RP — Gestión de Actos</div>
+    <div id="statusInfo" class="muted">Acto: Seleccione un ítem</div>
+    <div style="width:36px;height:36px;border-radius:50%;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700">JP</div>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar">☰</aside>
+    <main class="main">
+      <!-- Selector de Acto -->
+      <section class="card">
+        <div class="hdr-row">
+          <div style="flex:1">
+            <label>Seleccionar Acto de Disposición</label>
+            <select id="selectAct" onchange="loadAct()">
+              <option value="A-001">ACTO 001 — Donación Ministerio Transportes (4 Bienes)</option>
+              <option value="A-002">ACTO 002 — Transferencia Hospital M.A. (2 Bienes)</option>
+            </select>
+          </div>
+          <div class="controls" style="margin-top:18px">
+            <button class="btn" onclick="finalizeVerification()">Finalizar Verificación</button>
+            <button class="btn ghost" onclick="reopen()">Reabrir</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabla de Bienes -->
+      <section class="card">
+        <div class="title">Bienes del Acto</div>
+        <div style="margin:12px 0; display:flex; gap:10px">
+          <input type="text" class="search" id="q" placeholder="Buscar por código..." oninput="renderTable()">
+          <button class="btn ghost" onclick="bulkMark()">Marcar como OK en lote</button>
+        </div>
+        <table id="goodsTable">
+          <thead>
+            <tr>
+              <th width="30"><input type="checkbox"></th>
+              <th>Código</th>
+              <th>Descripción</th>
+              <th width="100">Estado</th>
+              <th width="120">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </section>
+
+      <!-- MEJORA: Resumen de Hallazgos (Opción A) -->
+      <section class="card" id="findingSection">
+        <div class="hdr-row">
+          <div class="title">Centro de Hallazgos y Resultados</div>
+          <button class="btn ghost sm" onclick="renderFindings()">Actualizar</button>
+        </div>
+        
+        <!-- KPI Strip -->
+        <div class="kpi-h-strip">
+          <div class="kpi-h-item alta">
+            <h4>Alta Prioridad</h4>
+            <div class="val" id="countAlta">0</div>
+            <div class="muted">Acción inmediata</div>
+          </div>
+          <div class="kpi-h-item media">
+            <h4>Severidad Media</h4>
+            <div class="val" id="countMedia">0</div>
+            <div class="muted">Seguimiento 48h</div>
+          </div>
+          <div class="kpi-h-item baja">
+            <h4>Observaciones</h4>
+            <div class="val" id="countBaja">0</div>
+            <div class="muted">Solo registro</div>
+          </div>
+        </div>
+
+        <!-- Grupos de Hallazgos -->
+        <div id="findingsContainer">
+          <!-- Dinámico -->
+        </div>
+      </section>
+
+      <!-- Veredicto Final -->
+      <section class="card" id="veredictoSec">
+        <div class="title">Veredicto Final del Acto</div>
+        <div style="display:grid; grid-template-columns: 1fr 2fr; gap:15px; margin-top:12px">
+          <div>
+            <label>Decisión Final</label>
+            <select id="verdict">
+              <option value="">-- seleccionar --</option>
+              <option>Procedente (Aprobado)</option>
+              <option>Observado / Rechazado</option>
+              <option>Extinción de Acto</option>
+            </select>
+          </div>
+          <div>
+            <label>Justificación del Veredicto</label>
+            <textarea id="reco" placeholder="Indique el motivo técnico del veredicto..."></textarea>
+          </div>
+        </div>
+        <div style="margin-top:15px; text-align:right">
+          <button class="btn" onclick="saveAct()">Guardar y Firmar Acto</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Panel de Edición -->
+  <aside id="panel" class="panel">
+    <div class="hdr-row" style="margin-bottom:15px">
+      <div class="title" id="pTitle">Evaluar Bien</div>
+      <button class="icon-btn" onclick="closePanel()">✕</button>
+    </div>
+    <div class="field">
+      <label>Cumplimiento Finalidad</label>
+      <select id="f1">
+        <option>-- selección --</option>
+        <option value="SI">Cumple Finalidad</option>
+        <option value="NO">NO Cumple Finalidad</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Ubicación Física</label>
+      <select id="f2">
+        <option>-- selección --</option>
+        <option value="SI">Localizado</option>
+        <option value="NO">No Localizado</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Estado Conservación</label>
+      <select id="f3">
+        <option value="Bueno">Bueno</option>
+        <option value="Regular">Regular</option>
+        <option value="Malo">Malo</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Notas / Evidencia de hallazgo</label>
+      <textarea id="f4" placeholder="Describa el hallazgo..."></textarea>
+    </div>
+    <button class="btn" style="width:100%" onclick="saveEval()">Guardar Evaluación</button>
+  </aside>
+
+<script>
+/* Datos Simulados */
+let currentAct = 'A-001';
+let acts = {
+  'A-001': { status: 'abierto', veredicto: '', reco: '' },
+  'A-002': { status: 'abierto', veredicto: '', reco: '' }
+};
+
+let goods = [
+  { id: 1, act: 'A-001', code: '2024-001', desc: 'Camioneta 4x4', val: 50000, eval: null },
+  { id: 2, act: 'A-001', code: '2024-002', desc: 'Monitor LG 24"', val: 400, eval: { f1:'NO', f2:'SI', f3:'Malo', f4:'Pantalla rota, inservible' } },
+  { id: 3, act: 'A-001', code: '2024-003', desc: 'Laptop Lenovo', val: 3200, eval: null },
+  { id: 4, act: 'A-001', code: '2024-004', desc: 'Escritorio Madera', val: 150, eval: null },
+  { id: 5, act: 'A-002', code: '2024-099', desc: 'Silla Ruedas', val: 800, eval: { f1:'NO', f2:'NO', f3:'Malo', f4:'No se encuentra en local' } },
+  { id: 6, act: 'A-002', code: '2024-100', desc: 'Camilla', val: 1200, eval: null },
+];
+
+let selectedId = null;
+
+/* Lógica */
+function loadAct() {
+  currentAct = document.getElementById('selectAct').value;
+  document.getElementById('statusInfo').textContent = `Acto: ${currentAct} — Estado: ${acts[currentAct].status}`;
+  renderTable();
+  renderFindings();
+}
+
+function getStatus(g) {
+  if (!g.eval) return 'Pendiente';
+  if (g.eval.f1 === 'NO' || g.eval.f2 === 'NO' || g.eval.f3 === 'Malo') return 'En riesgo';
+  if (g.eval.f3 === 'Regular') return 'Revisión';
+  return 'OK';
+}
+
+function renderTable() {
+  const q = document.getElementById('q').value.toLowerCase();
+  const list = goods.filter(g => g.act === currentAct && g.code.toLowerCase().includes(q));
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+  
+  list.forEach(g => {
+    const s = getStatus(g);
+    const badge = s === 'Pendiente' ? 'gray' : (s === 'En riesgo' ? 'danger' : (s === 'OK' ? 'ok' : 'warning'));
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox"></td>
+      <td>${g.code}</td>
+      <td>${g.desc}</td>
+      <td><span class="badge ${badge}">${s}</span></td>
+      <td><button class="btn ghost sm" onclick="openPanel(${g.id})">Inspeccionar</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* MÉTODO DE MEJORA: Renderizado de Hallazgos Opción A */
+function renderFindings() {
+  const list = goods.filter(g => g.act === currentAct && g.eval);
+  const container = document.getElementById('findingsContainer');
+  container.innerHTML = '';
+
+  const findings = { alta: [], media: [], baja: [] };
+
+  list.forEach(g => {
+    const s = getStatus(g);
+    if (s === 'OK') return;
+    
+    const f = { 
+      id: g.id, 
+      code: g.code, 
+      desc: g.desc, 
+      obs: g.eval.f4 || 'Sin detalle técnico cargado.', 
+      sugerencia: '' 
+    };
+
+    if (s === 'En riesgo') {
+      f.sugerencia = 'SUGERENCIA: Priorizar resolución de extinción.';
+      findings.alta.push(f);
+    } else if (s === 'Revisión') {
+      f.sugerencia = 'SUGERENCIA: Solicitar mantenimiento preventivo.';
+      findings.media.push(f);
+    }
+  });
+
+  // Update KPIs
+  document.getElementById('countAlta').textContent = findings.alta.length;
+  document.getElementById('countMedia').textContent = findings.media.length;
+  document.getElementById('countBaja').textContent = findings.baja.length;
+
+  if (findings.alta.length > 0) renderGroup(container, 'Prioridad ALTA / Críticos', findings.alta, 'danger');
+  if (findings.media.length > 0) renderGroup(container, 'Severidad MEDIA', findings.media, 'warning');
+  
+  if (findings.alta.length === 0 && findings.media.length === 0) {
+    container.innerHTML = '<div class="muted" style="padding:20px; text-align:center">No se detectaron hallazgos críticos en este acto.</div>';
+  }
+}
+
+function renderGroup(parent, title, items, color) {
+  const div = document.createElement('div');
+  div.className = 'finding-group';
+  div.innerHTML = `<div class="finding-group-title"><span class="dot" style="background:var(--${color})"></span> ${title}</div>`;
+  
+  items.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'finding-card';
+    card.innerHTML = `
+      <div class="f-header">
+        <div style="font-weight:600; font-size:14px">${f.code} — ${f.desc}</div>
+        <div class="sugerencia">${f.sugerencia}</div>
+      </div>
+      <div class="f-body">${f.obs}</div>
+      <div class="f-footer">
+        <div class="muted">Ref: Inspección #2026-${f.id}</div>
+        <div style="display:flex; gap:6px">
+          <button class="btn sm ghost" onclick="openPanel(${f.id})">Editar Evaluación</button>
+          <button class="btn sm" onclick="alert('Tarea generada para: ' + '${f.code}')">Generar Tarea</button>
+        </div>
+      </div>
+    `;
+    div.appendChild(card);
+  });
+  parent.appendChild(div);
+}
+
+/* Panel */
+function openPanel(id) {
+  selectedId = id;
+  const g = goods.find(x => x.id === id);
+  document.getElementById('pTitle').textContent = `Inspección: ${g.code}`;
+  if (g.eval) {
+    document.getElementById('f1').value = g.eval.f1;
+    document.getElementById('f2').value = g.eval.f2;
+    document.getElementById('f3').value = g.eval.f3;
+    document.getElementById('f4').value = g.eval.f4;
+  } else {
+    document.getElementById('f1').value = '';
+    document.getElementById('f2').value = '';
+    document.getElementById('f3').value = 'Bueno';
+    document.getElementById('f4').value = '';
+  }
+  document.getElementById('panel').classList.add('open');
+}
+
+function closePanel() { document.getElementById('panel').classList.remove('open'); }
+
+function saveEval() {
+  const g = goods.find(x => x.id === selectedId);
+  g.eval = {
+    f1: document.getElementById('f1').value,
+    f2: document.getElementById('f2').value,
+    f3: document.getElementById('f3').value,
+    f4: document.getElementById('f4').value
+  };
+  renderTable();
+  renderFindings();
+  closePanel();
+}
+
+function finalizeVerification() {
+  const pending = goods.filter(g => g.act === currentAct && !g.eval);
+  if (pending.length > 0) {
+    if (!confirm(`Faltan ${pending.length} bienes por inspeccionar. ¿Desea forzar la finalización?`)) return;
+  }
+  acts[currentAct].status = 'finalizado';
+  loadAct();
+  alert('Se ha generado el resumen consolidado de hallazgos para su veredicto.');
+}
+
+function saveAct() {
+  const v = document.getElementById('verdict').value;
+  if (!v) return alert('Debe seleccionar un veredicto.');
+  alert(`ACTO FINALIZADO\nVeredicto: ${v}\nStatus: Enviado a aprobación.`);
+}
+
+/* Init */
+loadAct();
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    
+    <!-- Card wrapper: reuse .card component -->
+<div class="card grid-2-columns">
+  <!-- Card A: Registrar -->
+  <section class="card__section" id="card-register">
+    <h3>Registrar bienes — Carga por tipo</h3>
+    <p class="hint">Seleccione el/los tipos y suba un Excel (Nombre, Código*, Cantidad, Ubicación).</p>
+
+    <!-- Reusable compon: CheckboxGroupTipo -->
+    <fieldset aria-labelledby="label-tipo">
+      <legend id="label-tipo">Tipo de bien (seleccione uno o más)</legend>
+      <label><input type="checkbox" name="tipo" value="patrimonial"> Patrimonial</label>
+      <label><input type="checkbox" name="tipo" value="no_patrimonial"> No patrimonial</label>
+      <label><input type="checkbox" name="tipo" value="existencias"> Existencias</label>
+      <label><input type="checkbox" name="tipo" value="sobrantes"> Sobrantes</label>
+    </fieldset>
+
+    <!-- Reusable compon: FileUploader -->
+    <label for="file-register" class="file-label">Subir Excel (XLSX/CSV)</label>
+    <input id="file-register" type="file" accept=".xlsx,.csv" />
+    <button id="btn-map-register">Subir y mapear</button>
+  </section>
+
+  <!-- Card B: Actualizar -->
+  <section class="card__section" id="card-update">
+    <h3>Actualizar bienes — Por código</h3>
+    <p class="hint">Suba un Excel con columna obligatoria <strong>Código</strong>. Opciones: ignorar no encontrados / crear nuevos.</p>
+
+    <label for="file-update" class="file-label">Subir Excel (Código obligatorio)</label>
+    <input id="file-update" type="file" accept=".xlsx,.csv" />
+    <label><input type="checkbox" id="opt-create-if-missing"> Crear nuevos si no existe el código</label>
+    <button id="btn-map-update">Subir y mapear</button>
+  </section>
+</div>
+</body>
+</html>

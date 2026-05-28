@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prototipo Supervisión — Demo (todo en 1 archivo)</title>
+<style>
+  :root{
+    --blue: #0b57a4;
+    --blue-dark:#063a6b;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --glass: rgba(16,24,40,0.04);
+    --success:#1b8a3e;
+    --warning:#f59e0b;
+    --danger:#e02424;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  html,body{height:100%;margin:0;background:#f4f6f8;color:#222}
+  .topbar{height:64px;background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 18px;justify-content:space-between}
+  .brand{font-weight:700}
+  .container{display:flex;min-height:calc(100vh - 64px)}
+  .sidebar{width:64px;background:#052a4b;color:#fff;padding:12px 8px;box-shadow:2px 0 0 rgba(0,0,0,0.06)}
+  .main{flex:1;padding:20px;overflow:auto}
+  .card{background:var(--card);border-radius:8px;padding:14px;margin-bottom:16px;box-shadow:0 1px 0 rgba(16,24,40,0.04);border:1px solid var(--glass)}
+  .hdr-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .title{font-size:18px;font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--blue);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+  .btn.ghost{background:#fff;border:1px solid var(--glass);color:#333}
+  .search{flex:1;padding:8px;border-radius:6px;border:1px solid #e5e7eb}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 8px;border-bottom:1px solid #eef2f7;text-align:left;vertical-align:top}
+  th{background:#f8fafc;color:var(--muted);font-weight:600;font-size:12px}
+  tr:hover td{background:#fbfdff}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;color:#fff;font-weight:600;font-size:12px}
+  .badge.ok{background:var(--success)}
+  .badge.warning{background:var(--warning)}
+  .badge.danger{background:var(--danger)}
+  .badge.gray{background:#9ca3af}
+  .progress{height:10px;background:#e6eefc;border-radius:999px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,#0b57a4,#43a5f5)}
+  /* Detail panel */
+  .panel{position:fixed;right:0;top:64px;height:calc(100% - 64px);width:420px;background:#fff;box-shadow:-8px 0 30px rgba(2,6,23,0.12);padding:18px;transform:translateX(110%);transition:transform .22s ease;z-index:60;overflow:auto}
+  .panel.open{transform:translateX(0)}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:13px;margin-bottom:6px;color:#374151}
+  select, textarea, input[type="text"]{width:100%;padding:8px;border-radius:6px;border:1px solid #e5e7eb;font-size:14px}
+  textarea{min-height:90px;resize:vertical}
+  .small{font-size:12px;color:var(--muted)}
+  .row{display:flex;gap:8px}
+  .col{flex:1}
+  .icon-btn{background:#f3f4f6;border:1px solid var(--glass);padding:6px 8px;border-radius:6px;cursor:pointer}
+  .stats{display:flex;gap:12px;align-items:center}
+  .stat{background:#fff;padding:10px;border-radius:8px;min-width:140px;text-align:left}
+  .stat h3{margin:0;color:var(--blue)}
+  .small-muted{font-size:12px;color:#9ca3af}
+  .file-list{margin-top:8px;border-radius:6px;padding:8px;background:#fbfdff;border:1px dashed #dbeafe}
+  footer{padding:12px 18px;color:var(--muted);font-size:13px}
+  /* responsive */
+  @media (max-width:900px){
+    .panel{width:100%;top:56px;height:calc(100% - 56px)}
+    .sidebar{display:none}
+  }
+  /* pagination */
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px}
+  .pill{background:#f8fafc;padding:6px 10px;border-radius:999px;border:1px solid var(--glass);font-size:13px}
+  /* findings */
+  .finding{padding:10px;margin-bottom:8px;border-radius:6px;background:#fff;border-left:6px solid #ddd}
+  .finding .meta{display:flex;justify-content:space-between;gap:8px}
+  .finding .desc{margin-top:6px;color:#374151}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="brand">SiAF‑RP — Prototipo</div>
+      <div class="muted">Supervisión rápida (demo)</div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="small-muted">Usuario: Juan Doe Perez</div>
+      <div style="width:36px;height:36px;border-radius:999px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center">JP</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar card">
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+        <div style="width:40px;height:40px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700">+</div>
+        <div class="icon-btn">☰</div>
+        <div class="icon-btn">📊</div>
+        <div class="icon-btn">⚙️</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- Header Card -->
+      <section class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Solicitud de Apertura — Donación</div>
+            <div class="muted">Entidad: MINISTERIO DE TRANSPORTE Y COMUNICACIONES — Fecha: 05/01/2026</div>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="simulateVerify()">Verificar</button>
+            <button class="btn ghost" onclick="resetDemo()">Reset demo</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Filters + Stats -->
+      <section class="card">
+        <div class="hdr-row" style="align-items:flex-start">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div>
+              <div class="small-muted">Proceso</div>
+              <select id="selectProcess" onchange="onProcessChange()"></select>
+            </div>
+            <div>
+              <div class="small-muted">Institución</div>
+              <select id="selectInstitution" onchange="renderTable()"></select>
+            </div>
+            <div style="min-width:260px">
+              <div class="small-muted">Buscar</div>
+              <input id="search" class="search" placeholder="Buscar por código o descripción..." oninput="renderTable()" />
+            </div>
+          </div>
+
+          <div style="display:flex; gap:14px; align-items:center;">
+            <div class="stats">
+              <div class="stat">
+                <div class="small-muted">Bienes totales</div>
+                <h3 id="totalCount">0</h3>
+                <p id="evaluatedCount" class="small-muted">Evaluados: 0</p>
+              </div>
+              <div class="stat">
+                <div class="small-muted">Progreso</div>
+                <div class="progress" style="margin-top:8px"><i id="progressBar" style="width:0%"></i></div>
+                <p class="small" id="progressText" style="margin:6px 0 0">0%</p>
+              </div>
+              <div class="stat">
+                <div class="small-muted">Alertas</div>
+                <h3 id="alerts">0</h3>
+                <p class="small-muted">En riesgo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+          <select id="filterStatus" class="pill" onchange="renderTable()">
+            <option value="">Todos los estados</option>
+            <option value="OK">OK</option>
+            <option value="Revisar">Revisar</option>
+            <option value="En riesgo">En riesgo</option>
+            <option value="No verificado">No verificado</option>
+          </select>
+          <select id="filterSeverity" class="pill" onchange="renderFindings()">
+            <option value="">Todas severidades</option>
+            <option value="Alta">Alta</option>
+            <option value="Media">Media</option>
+            <option value="Baja">Baja</option>
+          </select>
+
+          <div style="margin-left:auto;display:flex;gap:8px">
+            <button class="icon-btn" onclick="bulkMarkEvaluated()">Marcar evaluados</button>
+            <button class="icon-btn" onclick="exportVisibleCSV()">Exportar CSV</button>
+            <button class="icon-btn" onclick="exportFindingsCSV()">Exportar Hallazgos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Table -->
+      <section class="card">
+        <div style="overflow:auto">
+          <table id="goodsTable" aria-live="polite">
+            <thead>
+              <tr>
+                <th style="width:36px"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" /></th>
+                <th style="width:44px">N°</th>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Valor (S/.)</th>
+                <th>Ubicación</th>
+                <th>Estado</th>
+                <th>Observaciones</th>
+                <th style="width:120px">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <div class="small-muted">Filas por página:</div>
+          <select id="pageSize" onchange="renderTable()">
+            <option>5</option><option selected>10</option><option>20</option>
+          </select>
+          <div style="width:12px"></div>
+          <button class="pill" onclick="prevPage()">‹ Anterior</button>
+          <div id="pageInfo" class="pill">1 / 1</div>
+          <button class="pill" onclick="nextPage()">Siguiente ›</button>
+        </div>
+      </section>
+
+      <!-- Resumen Hallazgos -->
+      <section id="resumenHallazgos" class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Resumen de Hallazgos</div>
+            <div class="muted small">Lista automática generada desde las evaluaciones</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn ghost" onclick="renderFindings()">Refrescar</button>
+            <button class="btn" onclick="exportFindingsCSV()">Exportar hallazgos</button>
+          </div>
+        </div>
+        <div id="findingsList" style="margin-top:12px"></div>
+      </section>
+
+      <!-- Recomendación Final -->
+      <section id="recomendacionFinal" class="card">
+        <div class="title">Recomendación Final de la Supervisión</div>
+        <div class="small-muted" style="margin-top:6px">Seleccione la acción y agregue el detalle. Opción: generar tareas automáticas para hallazgos críticos.</div>
+
+        <div style="margin-top:12px">
+          <label>Acción recomendada</label>
+          <select id="finalAction">
+            <option value="">-- seleccionar --</option>
+            <option>Extinción de Acto de Administración</option>
+            <option>Extinción de BMP del Acto de Administración</option>
+            <option>Próxima supervisión</option>
+            <option>Archivamiento</option>
+            <option>Otro</option>
+          </select>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Detalle de la recomendación</label>
+          <textarea id="finalDetail" placeholder="Describa la recomendación y las acciones a tomar..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="autoCreateTasks" /> Generar tareas para hallazgos >= Media</label>
+          <div style="margin-left:auto">
+            <button class="btn ghost" onclick="clearRecommendation()">Cancelar</button>
+            <button class="btn" onclick="saveRecommendation()">Guardar recomendación</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="small-muted">Elaborado por: Juan Doe Perez — Fecha: 10/01/2026</div>
+          <div class="small-muted">Verificado por: — Aprobado por: —</div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Detail panel -->
+  <aside id="detailPanel" class="panel" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="font-weight:700" id="detailTitle">Bien — 000</div>
+      <div style="display:flex;gap:8px">
+        <div class="small-muted" id="currentStatusBadge"></div>
+        <button class="icon-btn" onclick="closePanel()">✕</button>
+      </div>
+    </div>
+
+    <div class="small-muted" style="margin-bottom:12px">Edición rápida — selects en lugar de radios para una UI compacta</div>
+
+    <div class="field">
+      <label>Cumplimiento de finalidad</label>
+      <select id="cumplimiento">
+        <option value="">-- seleccionar --</option>
+        <option value="Cumple Finalidad">Cumple Finalidad</option>
+        <option value="NO Cumple Finalidad">NO Cumple Finalidad</option>
+        <option value="No Utilizado">No Utilizado</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Ubicación</label>
+      <select id="ubicacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Localizado sin daño">Localizado sin daño</option>
+        <option value="Con daño">Con daño</option>
+        <option value="No Localizado">No Localizado</option>
+        <option value="Cedido a tercero">Cedido a tercero</option>
+      </select>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <div class="col field">
+        <label>Mantenimiento y conservación</label>
+        <select id="mantenimiento">
+          <option value="">-- seleccionar --</option>
+          <option value="Con Mantenimiento">Con Mantenimiento</option>
+          <option value="Sin Mantenimiento">Sin Mantenimiento</option>
+        </select>
+      </div>
+      <div class="col field">
+        <label>Seguro del BMP</label>
+        <select id="seguro">
+          <option value="">-- seleccionar --</option>
+          <option value="BMP Asegurado">BMP Asegurado</option>
+          <option value="BMP Sin Seguro">BMP Sin Seguro</option>
+          <option value="No Aplica">No Aplica</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Estado de conservación</label>
+      <select id="estadoConservacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Bueno">Bueno</option>
+        <option value="Regular">Regular</option>
+        <option value="Malo">Malo</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Observaciones / Hallazgos</label>
+      <textarea id="observaciones" placeholder="Ingrese hallazgos, acciones requeridas o evidencia..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Evidencias (simulado)</label>
+      <div class="file-list" id="evidenceArea">imagen-01.jpg · imagen-02.jpg</div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn ghost" onclick="closePanel()">Cancelar</button>
+      <button class="btn" onclick="saveDetail()">Guardar evaluación</button>
+    </div>
+  </aside>
+
+<script>
+/* ---------------------------
+   Datos simulados en memoria
+   --------------------------- */
+const demoProcesses = [
+  { id: 'P-001', name: 'Donación - Proceso A' },
+  { id: 'P-002', name: 'Transferencia - Proceso B' },
+];
+
+const demoInstitutions = [
+  { id: 'I-001', name: 'MINISTERIO DE TRANSPORTE Y COMUNICACIONES' },
+  { id: 'I-002', name: 'HOSPITAL MARÍA AUXILIADORA' },
+];
+
+/* Lista de bienes simulados (varias instituciones y procesos) */
+let goods = [
+  {id:1, process:'P-001', institution:'I-001', codigo:'123456789132', desc:'Camioneta pick up 4x4', valor:12000, ubicacion:'Patio maniobras', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+  {id:2, process:'P-001', institution:'I-002', codigo:'32456789123', desc:'Camilla metálica de hospital', valor:800, ubicacion:'Patio maniobras', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Falta rueda delantera izquierda; material plástico deteriorado', evaluated:true},
+  {id:3, process:'P-002', institution:'I-001', codigo:'54238176345', desc:'Balanza mecánica', valor:300, ubicacion:'Almacén Central - Piso 1', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+  {id:4, process:'P-001', institution:'I-001', codigo:'202501234567', desc:'Laptops Lenovo M402', valor:500, ubicacion:'Almacén Central - Piso 2, Estante A-15', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'Sin hallazgos', evaluated:true},
+  {id:5, process:'P-001', institution:'I-002', codigo:'202501234568', desc:'Silla de ruedas', valor:250, ubicacion:'Almacén Central - Piso 2', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Requiere reparación', evaluated:true},
+  // añade más para probar paginación
+  {id:6, process:'P-001', institution:'I-001', codigo:'202501234569', desc:'Monitor 24"', valor:350, ubicacion:'Almacén', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+  {id:7, process:'P-002', institution:'I-002', codigo:'202501234570', desc:'Equipo ECG', valor:5500, ubicacion:'Sala emergencias', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'', evaluated:true},
+  {id:8, process:'P-002', institution:'I-001', codigo:'202501234571', desc:'Cama hospitalaria', valor:1200, ubicacion:'Piso 3', cumplimiento:'No Utilizado', mantenimiento:'Sin Mantenimiento', seguro:'No Aplica', estadoConservacion:'Regular', observaciones:'Uso bajo por reemplazo', evaluated:true},
+  {id:9, process:'P-001', institution:'I-001', codigo:'202501234572', desc:'Proyector', valor:800, ubicacion:'Aula 2', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'', evaluated:true},
+  {id:10, process:'P-001', institution:'I-001', codigo:'202501234573', desc:'Aire acondicionado', valor:1800, ubicacion:'Sala de reuniones', cumplimiento:'Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Regular', observaciones:'Filtro sucio', evaluated:false},
+];
+
+/* ------------ estado UI ------------- */
+let selectedProcess = demoProcesses[0].id;
+let selectedInstitution = '';
+let currentPage = 1;
+let pageSize = 10;
+let selectedId = null; // para panel
+
+/* ----- helpers: estado derivado por bien ----- */
+function computeStatus(g){
+  if(!g) return 'No verificado';
+  const bad = (
+    g.ubicacion === 'No Localizado' ||
+    g.estadoConservacion === 'Malo' ||
+    g.cumplimiento === 'NO Cumple Finalidad' ||
+    g.mantenimiento === 'Sin Mantenimiento' ||
+    g.seguro === 'BMP Sin Seguro'
+  );
+  if(bad) return 'En riesgo';
+  const partial = (
+    g.ubicacion === 'Con daño' ||
+    g.estadoConservacion === 'Regular' ||
+    g.cumplimiento === 'No Utilizado'
+  );
+  if(partial) return 'Revisar';
+  const allBlank = !g.cumplimiento && !g.ubicacion && !g.mantenimiento && !g.seguro && !g.estadoConservacion;
+  if(allBlank) return 'No verificado';
+  return 'OK';
+}
+function severityFromStatus(status){
+  if(status === 'En riesgo') return 'Alta';
+  if(status === 'Revisar') return 'Media';
+  if(status === 'OK') return 'Baja';
+  return 'Baja';
+}
+
+/* --------- UI initialization --------- */
+function initUI(){
+  // populate selects
+  const psel = document.getElementById('selectProcess');
+  demoProcesses.forEach(p=> psel.add(new Option(p.name, p.id)));
+  selectedProcess = psel.value;
+
+  const isel = document.getElementById('selectInstitution');
+  isel.add(new Option('Todas las instituciones',''));
+  demoInstitutions.forEach(i=> isel.add(new Option(i.name, i.id)));
+  selectedInstitution = '';
+
+  document.getElementById('pageSize').value = '10';
+  renderTable();
+  renderFindings();
+}
+
+/* --------- table rendering w/ pagination --------- */
+function renderTable(){
+  // page size & filters
+  pageSize = parseInt(document.getElementById('pageSize').value,10) || 10;
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const statusFilter = document.getElementById('filterStatus').value;
+  selectedInstitution = document.getElementById('selectInstitution').value;
+  selectedProcess = document.getElementById('selectProcess').value;
+
+  // filter goods by process & institution & query
+  const filtered = goods.filter(g=>{
+    if(selectedProcess && g.process !== selectedProcess) return false;
+    if(selectedInstitution && g.institution !== selectedInstitution) return false;
+    if(q && !(g.codigo.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))) return false;
+    const s = computeStatus(g);
+    if(statusFilter && s !== statusFilter) return false;
+    return true;
+  });
+
+  // pagination
+  const total = filtered.length || 1;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if(currentPage > pages) currentPage = pages;
+  const start = (currentPage -1)*pageSize;
+  const visible = filtered.slice(start, start+pageSize);
+
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  visible.forEach(g=>{
+    const status = computeStatus(g);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="sel" data-id="${g.id}" /></td>
+      <td>${String(g.id).padStart(2,'0')}</td>
+      <td><strong>${g.codigo}</strong></td>
+      <td>${g.desc}</td>
+      <td>S/. ${g.valor.toFixed(2)}</td>
+      <td>${g.ubicacion || '<span class="small-muted">—</span>'}</td>
+      <td>${statusBadgeHtml(status)}</td>
+      <td>${g.observaciones ? (g.observaciones.length>60 ? g.observaciones.substr(0,57)+'...' : g.observaciones) : '<span class="small-muted">—</span>'}</td>
+      <td><button class="icon-btn" onclick="openPanel(${g.id})">Evaluar</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // update counters
+  updateSummary();
+  document.getElementById('pageInfo').textContent = `${currentPage} / ${pages}`;
+}
+
+function prevPage(){ if(currentPage>1){ currentPage--; renderTable(); } }
+function nextPage(){ 
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const statusFilter = document.getElementById('filterStatus').value;
+  selectedInstitution = document.getElementById('selectInstitution').value;
+  const filtered = goods.filter(g=>{
+    if(selectedProcess && g.process !== selectedProcess) return false;
+    if(selectedInstitution && g.institution !== selectedInstitution) return false;
+    if(q && !(g.codigo.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))) return false;
+    const s = computeStatus(g);
+    if(statusFilter && s !== statusFilter) return false;
+    return true;
+  });
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if(currentPage < pages){ currentPage++; renderTable(); }
+}
+
+/* ---------- status visual ---------- */
+function statusBadgeHtml(status){
+  if(status==='OK') return '<span class="badge ok">OK</span>';
+  if(status==='Revisar') return '<span class="badge warning">Revisar</span>';
+  if(status==='En riesgo') return '<span class="badge danger">En riesgo</span>';
+  return '<span class="badge gray">No verificado</span>';
+}
+function updateSummary(){
+  const totalAll = goods.filter(g => (!selectedProcess || g.process===selectedProcess) && (!selectedInstitution || g.institution===selectedInstitution)).length;
+  const evaluated = goods.filter(g => g.evaluated && (!selectedProcess || g.process===selectedProcess) && (!selectedInstitution || g.institution===selectedInstitution)).length;
+  const alerts = goods.filter(g => computeStatus(g) === 'En riesgo' && (!selectedProcess || g.process===selectedProcess) && (!selectedInstitution || g.institution===selectedInstitution)).length;
+  const pct = Math.round((evaluated / (totalAll||1)) * 100);
+  document.getElementById('totalCount').textContent = totalAll;
+  document.getElementById('evaluatedCount').textContent = 'Evaluados: ' + evaluated;
+  document.getElementById('alerts').textContent = alerts;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+}
+
+/* ---------- panel detalle ---------- */
+function openPanel(id){
+  selectedId = id;
+  const g = goods.find(x=>x.id===id);
+  if(!g) return;
+  document.getElementById('detailTitle').textContent = `Bien — ${String(g.id).padStart(2,'0')} · ${g.codigo}`;
+  document.getElementById('cumplimiento').value = g.cumplimiento || '';
+  document.getElementById('ubicacion').value = g.ubicacion || '';
+  document.getElementById('mantenimiento').value = g.mantenimiento || '';
+  document.getElementById('seguro').value = g.seguro || '';
+  document.getElementById('estadoConservacion').value = g.estadoConservacion || '';
+  document.getElementById('observaciones').value = g.observaciones || '';
+  document.getElementById('evidenceArea').textContent = 'imagen-0'+(g.id%4+1)+'.jpg · imagen-0'+(g.id%5+1)+'.jpg';
+  updateStatusBadge(g);
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('detailPanel').setAttribute('aria-hidden','false');
+}
+function closePanel(){
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('detailPanel').setAttribute('aria-hidden','true');
+  selectedId = null;
+}
+function updateStatusBadge(g){
+  const el = document.getElementById('currentStatusBadge');
+  el.innerHTML = statusBadgeHtml(computeStatus(g));
+}
+function saveDetail(){
+  if(!selectedId) return;
+  const g = goods.find(x=>x.id===selectedId);
+  g.cumplimiento = document.getElementById('cumplimiento').value;
+  g.ubicacion = document.getElementById('ubicacion').value;
+  g.mantenimiento = document.getElementById('mantenimiento').value;
+  g.seguro = document.getElementById('seguro').value;
+  g.estadoConservacion = document.getElementById('estadoConservacion').value;
+  g.observaciones = document.getElementById('observaciones').value.trim();
+  g.evaluated = true;
+  updateStatusBadge(g);
+  renderTable();
+  renderFindings(); // update findings summary
+  closePanel();
+}
+
+/* ---------- findings (hallazgos) ---------- */
+let findingsCache = [];
+function detectFindingsFromGoods(){
+  const results = [];
+  goods.forEach(g=>{
+    const status = computeStatus(g);
+    if(status === 'En riesgo' || status === 'Revisar'){
+      const sev = severityFromStatus(status);
+      results.push({
+        id: `F-${g.id}`,
+        goodId: g.id,
+        title: `${g.desc} — ${g.codigo}`,
+        description: g.observaciones || `Revisión automática: estado ${status}`,
+        severity: sev,
+        created_at: new Date().toISOString(),
+        evidence: []
+      });
+    }
+  });
+  return results;
+}
+function renderFindings(){
+  findingsCache = detectFindingsFromGoods();
+  const filter = document.getElementById('filterSeverity').value;
+  const container = document.getElementById('findingsList');
+  container.innerHTML = '';
+  const list = findingsCache.filter(f => !filter || f.severity === filter);
+  if(list.length === 0){
+    container.innerHTML = '<div class="small-muted">No hay hallazgos con los filtros seleccionados.</div>';
+    return;
+  }
+  list.forEach(f=>{
+    const div = document.createElement('div');
+    div.className = 'finding';
+    div.style.borderLeft = f.severity==='Alta' ? '6px solid #e02424' : (f.severity==='Media' ? '6px solid #f59e0b' : '6px solid #1b8a3e');
+    div.innerHTML = `
+      <div class="meta">
+        <div style="font-weight:600">${f.title}</div>
+        <div class="small-muted">${new Date(f.created_at).toLocaleString()}</div>
+      </div>
+      <div class="desc">${f.description}</div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <span class="badge ${f.severity==='Alta'?'danger':(f.severity==='Media'?'warning':'ok')}">${f.severity}</span>
+        <button class="icon-btn" onclick="openPanel(${f.goodId})">Abrir evaluación</button>
+        <button class="icon-btn" onclick="createTaskFromFinding('${f.id}')">Crear tarea</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+/* ---------- acciones de tareas simuladas ---------- */
+function createTaskFromFinding(fid){
+  const f = findingsCache.find(x=>x.id===fid);
+  if(!f) return alert('Hallazgo no encontrado.');
+  const t = {
+    id: 'T-' + Math.floor(Math.random()*99999),
+    findingId: f.id,
+    title: 'Atención: ' + f.title,
+    assigned_to: null,
+    due_date: null,
+    status: 'todo'
+  };
+  alert('Tarea creada (simulada): ' + JSON.stringify(t));
+}
+
+/* ---------- recomendación final ---------- */
+function saveRecommendation(){
+  const action = document.getElementById('finalAction').value;
+  const detail = document.getElementById('finalDetail').value.trim();
+  const autoTasks = document.getElementById('autoCreateTasks').checked;
+  if(!action) return alert('Selecciona una acción recomendada');
+  if(action.toLowerCase().includes('extinción') && detail.length < 80) return alert('Para extinción la recomendación debe tener al menos 80 caracteres.');
+
+  const recommendation = {
+    id: 'R-' + Math.floor(Math.random()*99999),
+    action, detail, created_by: 'usuario_demo', created_at: new Date().toISOString()
+  };
+
+  if(autoTasks){
+    const toCreate = findingsCache.filter(f => f.severity === 'Alta' || f.severity === 'Media');
+    toCreate.forEach(f=>{
+      console.log('Simular creación de tarea para', f.id);
+    });
+    alert(`Recomendación guardada. ${toCreate.length} tareas generadas (simulado).`);
+  } else {
+    alert('Recomendación guardada (simulado).');
+  }
+
+  // limpiar
+  document.getElementById('finalAction').value = '';
+  document.getElementById('finalDetail').value = '';
+}
+
+/* ---------- export CSV ---------- */
+function exportVisibleCSV(){
+  // export current filtered goods
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const statusFilter = document.getElementById('filterStatus').value;
+  const filtered = goods.filter(g=>{
+    if(selectedProcess && g.process !== selectedProcess) return false;
+    if(selectedInstitution && g.institution !== selectedInstitution) return false;
+    if(q && !(g.codigo.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))) return false;
+    const s = computeStatus(g);
+    if(statusFilter && s !== statusFilter) return false;
+    return true;
+  });
+  if(filtered.length===0) return alert('No hay filas para exportar.');
+  const rows = filtered.map(g=>({
+    id:g.id, codigo:g.codigo, descripcion:g.desc, valor:g.valor,
+    ubicacion:g.ubicacion, cumplimiento:g.cumplimiento,
+    mantenimiento:g.mantenimiento, seguro:g.seguro,
+    estadoConservacion:g.estadoConservacion, observaciones:g.observaciones,
+    status:computeStatus(g)
+  }));
+  const header = Object.keys(rows[0]).join(',');
+  const csv = [header].concat(rows.map(r=>Object.values(r).map(v=>`"${String((v||'')).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'bienes_visibles.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+function exportFindingsCSV(){
+  findingsCache = detectFindingsFromGoods();
+  if(findingsCache.length===0) return alert('No hay hallazgos para exportar.');
+  const header = 'id,goodId,title,severity,description,created_at';
+  const csv = [header].concat(findingsCache.map(f=>`${f.id},${f.goodId},"${f.title.replace(/"/g,'""')}",${f.severity},"${f.description.replace(/"/g,'""')}","${f.created_at}"`)).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'hallazgos.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- util bulk & UI helpers ---------- */
+function bulkMarkEvaluated(){
+  const checked = Array.from(document.querySelectorAll('.sel:checked')).map(ch=>parseInt(ch.dataset.id));
+  if(checked.length===0){ return alert('Seleccione al menos un bien.'); }
+  checked.forEach(id=>{
+    const g = goods.find(x=>x.id===id);
+    if(g){
+      g.evaluated = true;
+      if(!g.observaciones) g.observaciones = 'Evaluado: Sin observaciones (marcado en lote)';
+    }
+  });
+  renderTable();
+  renderFindings();
+  alert(checked.length + ' bienes marcados como evaluados.');
+}
+function toggleSelectAll(cb){
+  const sel = document.querySelectorAll('.sel');
+  sel.forEach(s=>s.checked = cb.checked);
+}
+function onProcessChange(){
+  selectedProcess = document.getElementById('selectProcess').value;
+  // reset institution to "all"
+  document.getElementById('selectInstitution').value = '';
+  renderTable();
+  renderFindings();
+}
+function simulateVerify(){ alert('Simulación: Verificación enviada (demo).'); }
+
+/* ---------- small utilities ---------- */
+function resetDemo(){
+  if(!confirm('Resetear demo?')) return;
+  // reload page to return to initial state
+  location.reload();
+}
+function clearRecommendation(){ document.getElementById('finalAction').value=''; document.getElementById('finalDetail').value=''; }
+
+/* init */
+initUI();
+</script>
+</body>
+</html>

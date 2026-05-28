@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prototipo Mini Sistema de Supervisión</title>
+<style>
+  :root{
+    --blue:#0b57a4;
+    --dark:#1f2933;
+    --muted:#f3f6f8;
+    --card:#ffffff;
+    --accent:#e6f0fb;
+    --success:#1b8a3e;
+    --warning:#f59e0b;
+    --danger:#e02424;
+    --glass: rgba(0,0,0,0.04);
+    font-family: Inter, System-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  body{ margin:0; background:#f4f6f8; color:#222;}
+  .topbar{height:64px;background:var(--blue);color:white;display:flex;align-items:center;padding:0 18px;}
+  .brand{font-weight:700;letter-spacing:.4px}
+  .container{display:flex;min-height:calc(100vh - 64px)}
+  .sidebar{width:64px;background:#052a4b;color:#fff;padding:12px 8px;box-shadow:2px 0 0 rgba(0,0,0,0.06)}
+  .main{flex:1;padding:20px}
+  .card{background:var(--card);border-radius:8px;padding:14px;margin-bottom:16px;box-shadow:0 1px 0 rgba(16,24,40,0.04);border:1px solid var(--glass)}
+  .hdr-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .title{font-size:18px;font-weight:600}
+  .muted{color:#6b7280;font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--blue);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+  .btn.ghost{background:#fff;border:1px solid var(--glass);color:#333}
+  .search{flex:1;padding:8px;border-radius:6px;border:1px solid #e5e7eb}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 8px;border-bottom:1px solid #eef2f7;text-align:left}
+  th{background:#f8fafc;color:#6b7280;font-weight:600;font-size:12px}
+  tr:hover td{background:#fbfdff}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;color:#fff;font-weight:600;font-size:12px}
+  .badge.ok{background:var(--success)}
+  .badge.warning{background:var(--warning)}
+  .badge.danger{background:var(--danger)}
+  .badge.gray{background:#9ca3af}
+  .progress{height:10px;background:#e6eefc;border-radius:999px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,#0b57a4,#43a5f5)}
+  /* Detail panel */
+  .modal{position:fixed;right:0;top:64px;height:calc(100% - 64px);width:420px;background:#fff;box-shadow:-8px 0 30px rgba(2,6,23,0.12);padding:18px;transform:translateX(110%);transition:transform .22s ease;z-index:60;overflow:auto}
+  .modal.open{transform:translateX(0)}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:13px;margin-bottom:6px;color:#374151}
+  select, textarea, input[type="text"]{width:100%;padding:8px;border-radius:6px;border:1px solid #e5e7eb;font-size:14px}
+  textarea{min-height:90px;resize:vertical}
+  .small{font-size:12px;color:#6b7280}
+  .row{display:flex;gap:8px}
+  .col{flex:1}
+  .icon-btn{background:#f3f4f6;border:1px solid var(--glass);padding:6px 8px;border-radius:6px;cursor:pointer}
+  .stats{display:flex;gap:12px;align-items:center}
+  .stat{background:#fff;padding:10px;border-radius:8px;min-width:140px;text-align:left}
+  .stat h3{margin:0;color:#0b57a4}
+  .stat p{margin:4px 0 0;color:#6b7280;font-size:13px}
+  .table-actions{display:flex;gap:8px;align-items:center}
+  .filter{padding:8px;border-radius:6px;border:1px solid #e5e7eb;background:#fff}
+  .small-muted{font-size:12px;color:#9ca3af}
+  .file-list{margin-top:8px;border-radius:6px;padding:8px;background:#fbfdff;border:1px dashed #dbeafe}
+  footer{padding:12px 18px;color:#6b7280;font-size:13px}
+  @media (max-width:900px){
+    .modal{width:100%;top:56px;height:calc(100% - 56px)}
+    .sidebar{display:none}
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="brand">SiAF‑RP (Prototipo)</div>
+      <div class="muted small-muted">Solicitud / Supervisión de Bienes</div>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
+      <div class="small-muted">Usuario: Juan Doe Perez</div>
+      <div style="width:36px;height:36px;border-radius:999px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center">JP</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar card">
+      <!-- icons only -->
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+        <div style="width:40px;height:40px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700">+</div>
+        <div class="icon-btn">☰</div>
+        <div class="icon-btn">📊</div>
+        <div class="icon-btn">⚙️</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Solicitud de Apertura — Donación</div>
+            <div class="muted">Entidad: MINISTERIO DE TRANSPORTE Y COMUNICACIONES — Fecha: 05/01/2026</div>
+          </div>
+          <div class="controls">
+            <button class="btn">Verificar</button>
+            <button class="btn ghost" onclick="resetData()">Reset demo</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="hdr-row" style="margin-bottom:10px">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="font-weight:700">Proceso:</div>
+            <div class="muted">Acto de disposición — Donación</div>
+          </div>
+          <div style="display:flex; gap:14px; align-items:center;">
+            <div class="stats">
+              <div class="stat">
+                <div class="small-muted">Bienes totales</div>
+                <h3 id="totalCount">0</h3>
+                <p id="evaluatedCount">Evaluados: 0</p>
+              </div>
+              <div class="stat">
+                <div class="small-muted">Progreso</div>
+                <div class="progress" style="margin-top:8px"><i id="progressBar" style="width:0%"></i></div>
+                <p class="small" id="progressText" style="margin:6px 0 0">0%</p>
+              </div>
+              <div class="stat">
+                <div class="small-muted">Alertas</div>
+                <h3 id="alerts">0</h3>
+                <p class="small">En riesgo</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center">
+          <input id="search" class="search" placeholder="Buscar por código o descripción..." oninput="renderTable()" />
+          <select id="filterStatus" class="filter" onchange="renderTable()">
+            <option value="">Filtrar estado (todos)</option>
+            <option value="OK">OK</option>
+            <option value="Revisar">Revisar</option>
+            <option value="En riesgo">En riesgo</option>
+            <option value="No verificado">No verificado</option>
+          </select>
+          <div class="table-actions">
+            <button class="icon-btn" onclick="bulkMarkEvaluated()">Marcar evaluados</button>
+            <button class="icon-btn" onclick="downloadCSV()">Exportar CSV</button>
+          </div>
+        </div>
+
+        <div style="overflow:auto">
+          <table id="goodsTable">
+            <thead>
+              <tr>
+                <th style="width:36px"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" /></th>
+                <th style="width:44px">N°</th>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Valor (S/.)</th>
+                <th>Ubicación</th>
+                <th>Estado</th>
+                <th>Observaciones</th>
+                <th style="width:110px">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <!-- rows via JS -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="title">Datos del Responsable y Contacto</div>
+        <div class="muted small-muted" style="margin-top:8px">Carlos Américo Luna — (1) 345-4335 — camerico@mef.gob.pe</div>
+      </section>
+
+      <section class="card">
+        <div class="title">Imágenes de bienes (evidencia)</div>
+        <div class="small-muted" style="margin-top:8px">Adjunte al menos 1 imagen por bien (prototipo guarda referencias ficticias).</div>
+        <div class="file-list" id="fileList">
+          <div class="small-muted">imagen-01.jpg · 500KB</div>
+          <div class="small-muted">imagen-02.jpg · 500KB</div>
+        </div>
+      </section>
+
+      <footer class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="small-muted">Elaborado por: Juan Doe Perez — Fecha: 10/01/2026</div>
+          <div class="small-muted">Verificado por: — Aprobado por: —</div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Detail modal -->
+  <aside id="detailPanel" class="modal" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="font-weight:700" id="detailTitle">Bien — 000</div>
+      <div style="display:flex;gap:8px">
+        <div class="small-muted" id="currentStatusBadge"></div>
+        <button class="icon-btn" onclick="closePanel()">✕</button>
+      </div>
+    </div>
+
+    <div class="small-muted" style="margin-bottom:12px">Edición rápida — los selects reemplazan los radios para un UI más compacto</div>
+
+    <div class="field">
+      <label>Cumplimiento de finalidad</label>
+      <select id="cumplimiento">
+        <option value="">-- seleccionar --</option>
+        <option value="Cumple Finalidad">Cumple Finalidad</option>
+        <option value="NO Cumple Finalidad">NO Cumple Finalidad</option>
+        <option value="No Utilizado">No Utilizado</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Ubicación</label>
+      <select id="ubicacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Localizado sin daño">Localizado sin daño</option>
+        <option value="Con daño">Con daño</option>
+        <option value="No Localizado">No Localizado</option>
+        <option value="Cedido a tercero">Cedido a tercero</option>
+      </select>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <div class="col field">
+        <label>Mantenimiento y conservación</label>
+        <select id="mantenimiento">
+          <option value="">-- seleccionar --</option>
+          <option value="Con Mantenimiento">Con Mantenimiento</option>
+          <option value="Sin Mantenimiento">Sin Mantenimiento</option>
+        </select>
+      </div>
+      <div class="col field">
+        <label>Seguro del BMP</label>
+        <select id="seguro">
+          <option value="">-- seleccionar --</option>
+          <option value="BMP Asegurado">BMP Asegurado</option>
+          <option value="BMP Sin Seguro">BMP Sin Seguro</option>
+          <option value="No Aplica">No Aplica</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Estado de conservación</label>
+      <select id="estadoConservacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Bueno">Bueno</option>
+        <option value="Regular">Regular</option>
+        <option value="Malo">Malo</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Observaciones / Hallazgos</label>
+      <textarea id="observaciones" placeholder="Ingrese hallazgos, acciones requeridas o evidencia..."></textarea>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn ghost" onclick="closePanel()">Cancelar</button>
+      <button class="btn" onclick="saveDetail()">Guardar evaluación</button>
+    </div>
+  </aside>
+
+<script>
+  // Datos iniciales (puedes ampliar)
+  let goods = [
+    {id:1, codigo:'123456789132', desc:'Camioneta pick up 4x4', valor:12000, ubicacion:'Almacén Central - Piso 2, Estante A-15', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+    {id:2, codigo:'32456789123', desc:'Camilla metálica de hospital', valor:800, ubicacion:'Patio maniobras', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+    {id:3, codigo:'54238176345', desc:'Balanza mecánica', valor:300, ubicacion:'Almacén Central - Piso 1', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+    {id:4, codigo:'202501234567', desc:'Laptops Lenovo M402', valor:500, ubicacion:'Almacén Central - Piso 2, Estante A-15', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'Sin hallazgos', evaluated:true},
+    {id:5, codigo:'202501234568', desc:'Silla de ruedas', valor:250, ubicacion:'Almacén Central - Piso 2', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Requiere reparación', evaluated:true},
+  ];
+
+  let selectedId = null;
+
+  function init(){
+    document.getElementById('totalCount').textContent = goods.length;
+    renderTable();
+  }
+
+  function computeStatus(g){
+    // reglas simples y explicables:
+    // - Si No Localizado OR Estado Malo OR NO Cumple OR Sin Mantenimiento OR BMP Sin Seguro => En riesgo
+    // - Si hay al menos un campo que sugiere revisión => Revisar
+    // - Si todos los campos son buenos o 'No Aplica' => OK
+    if(!g) return 'No verificado';
+    const bad = (
+      g.ubicacion === 'No Localizado' ||
+      g.estadoConservacion === 'Malo' ||
+      g.cumplimiento === 'NO Cumple Finalidad' ||
+      g.mantenimiento === 'Sin Mantenimiento' ||
+      g.seguro === 'BMP Sin Seguro'
+    );
+    if(bad) return 'En riesgo';
+    const partial = (
+      g.ubicacion === 'Con daño' ||
+      g.estadoConservacion === 'Regular' ||
+      g.cumplimiento === 'No Utilizado' ||
+      g.mantenimiento === '' || g.estadoConservacion === '' // falta info -> revisar
+    );
+    if(partial) return 'Revisar';
+    // if all blank -> No verificado
+    const allBlank = !g.cumplimiento && !g.ubicacion && !g.mantenimiento && !g.seguro && !g.estadoConservacion;
+    if(allBlank) return 'No verificado';
+    return 'OK';
+  }
+
+  function statusBadgeHtml(status){
+    if(status==='OK') return '<span class="badge ok">OK</span>';
+    if(status==='Revisar') return '<span class="badge warning">Revisar</span>';
+    if(status==='En riesgo') return '<span class="badge danger">En riesgo</span>';
+    return '<span class="badge gray">No verificado</span>';
+  }
+
+  function renderTable(){
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    const q = document.getElementById('search').value.toLowerCase();
+    const filter = document.getElementById('filterStatus').value;
+    const rows = goods.filter(g => {
+      if(q && !(g.codigo.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))) return false;
+      const s = computeStatus(g);
+      if(filter && s !== filter) return false;
+      return true;
+    });
+
+    for(const g of rows){
+      const tr = document.createElement('tr');
+      const status = computeStatus(g);
+      tr.innerHTML = `
+        <td><input type="checkbox" class="sel" data-id="${g.id}" /></td>
+        <td>${String(g.id).padStart(2,'0')}</td>
+        <td><strong>${g.codigo}</strong></td>
+        <td>${g.desc}</td>
+        <td>S/. ${g.valor.toFixed(2)}</td>
+        <td>${g.ubicacion}</td>
+        <td>${statusBadgeHtml(status)}</td>
+        <td>${g.observaciones ? (g.observaciones.length>48 ? g.observaciones.substr(0,45)+'...' : g.observaciones) : '<span class="small-muted">—</span>'}</td>
+        <td><button class="icon-btn" onclick="openPanel(${g.id})">Evaluar</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    // summary
+    const total = goods.length;
+    const evaluated = goods.filter(x=>x.evaluated).length;
+    const alerts = goods.filter(x=>computeStatus(x) === 'En riesgo').length;
+    const pct = Math.round((evaluated/total)*100 || 0);
+    document.getElementById('totalCount').textContent = total;
+    document.getElementById('evaluatedCount').textContent = 'Evaluados: ' + evaluated;
+    document.getElementById('alerts').textContent = alerts;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressText').textContent = pct + '%';
+  }
+
+  function openPanel(id){
+    selectedId = id;
+    const g = goods.find(x=>x.id===id);
+    document.getElementById('detailTitle').textContent = `Bien — ${String(g.id).padStart(2,'0')} · ${g.codigo}`;
+    document.getElementById('cumplimiento').value = g.cumplimiento || '';
+    document.getElementById('ubicacion').value = g.ubicacion || '';
+    document.getElementById('mantenimiento').value = g.mantenimiento || '';
+    document.getElementById('seguro').value = g.seguro || '';
+    document.getElementById('estadoConservacion').value = g.estadoConservacion || '';
+    document.getElementById('observaciones').value = g.observaciones || '';
+    updateStatusBadge(g);
+    document.getElementById('detailPanel').classList.add('open');
+    document.getElementById('detailPanel').setAttribute('aria-hidden','false');
+  }
+
+  function updateStatusBadge(g){
+    const status = computeStatus(g);
+    const el = document.getElementById('currentStatusBadge');
+    el.innerHTML = statusBadgeHtml(status);
+  }
+
+  function closePanel(){
+    document.getElementById('detailPanel').classList.remove('open');
+    document.getElementById('detailPanel').setAttribute('aria-hidden','true');
+    selectedId = null;
+  }
+
+  function saveDetail(){
+    if(!selectedId) return;
+    const g = goods.find(x=>x.id===selectedId);
+    g.cumplimiento = document.getElementById('cumplimiento').value;
+    g.ubicacion = document.getElementById('ubicacion').value;
+    g.mantenimiento = document.getElementById('mantenimiento').value;
+    g.seguro = document.getElementById('seguro').value;
+    g.estadoConservacion = document.getElementById('estadoConservacion').value;
+    g.observaciones = document.getElementById('observaciones').value.trim();
+    g.evaluated = true;
+    // update status in UI
+    updateStatusBadge(g);
+    renderTable();
+    closePanel();
+  }
+
+  function toggleSelectAll(cb){
+    const sel = document.querySelectorAll('.sel');
+    sel.forEach(s=>s.checked = cb.checked);
+  }
+
+  function bulkMarkEvaluated(){
+    const checked = Array.from(document.querySelectorAll('.sel:checked')).map(ch=>parseInt(ch.dataset.id));
+    if(checked.length===0){ alert('Seleccione al menos un bien.'); return; }
+    checked.forEach(id=>{
+      const g = goods.find(x=>x.id===id);
+      if(g){
+        g.evaluated = true;
+        if(!g.observaciones) g.observaciones = 'Evaluado: Sin observaciones (marcado en lote)';
+      }
+    });
+    renderTable();
+    alert(checked.length + ' bienes marcados como evaluados.');
+  }
+
+  function downloadCSV(){
+    const rows = goods.map(g => {
+      return {
+        id:g.id, codigo:g.codigo, descripcion:g.desc, valor:g.valor,
+        ubicacion:g.ubicacion, cumplimiento:g.cumplimiento,
+        mantenimiento:g.mantenimiento, seguro:g.seguro,
+        estadoConservacion:g.estadoConservacion, observaciones:g.observaciones,
+        status: computeStatus(g)
+      };
+    });
+    const header = Object.keys(rows[0]).join(',');
+    const csv = [header].concat(rows.map(r=>Object.values(r).map(v=>'"'+String((v||'')).replace(/"/g,'""')+'"').join(','))).join('\n');
+    const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'bienes_export.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetData(){
+    if(!confirm('Resetear demo a datos iniciales?')) return;
+    goods = [
+      {id:1, codigo:'123456789132', desc:'Camioneta pick up 4x4', valor:12000, ubicacion:'Almacén Central - Piso 2, Estante A-15', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+      {id:2, codigo:'32456789123', desc:'Camilla metálica de hospital', valor:800, ubicacion:'Patio maniobras', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+      {id:3, codigo:'54238176345', desc:'Balanza mecánica', valor:300, ubicacion:'Almacén Central - Piso 1', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+      {id:4, codigo:'202501234567', desc:'Laptops Lenovo M402', valor:500, ubicacion:'Almacén Central - Piso 2, Estante A-15', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'Sin hallazgos', evaluated:true},
+      {id:5, codigo:'202501234568', desc:'Silla de ruedas', valor:250, ubicacion:'Almacén Central - Piso 2', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Requiere reparación', evaluated:true},
+    ];
+    renderTable();
+  }
+
+  // init
+  init();
+</script>
+</body>
+</html>

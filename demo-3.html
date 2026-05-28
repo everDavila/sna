@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Prototipo Supervisión — Acto / Veredicto (demo)</title>
+<style>
+  :root{
+    --blue: #0b57a4; --blue-dark:#063a6b; --card:#ffffff; --muted:#6b7280;
+    --glass: rgba(16,24,40,0.04); --success:#1b8a3e; --warning:#f59e0b; --danger:#e02424;
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  html,body{height:100%;margin:0;background:#f4f6f8;color:#222}
+  .topbar{height:64px;background:var(--blue);color:#fff;display:flex;align-items:center;padding:0 18px;justify-content:space-between}
+  .brand{font-weight:700}
+  .container{display:flex;min-height:calc(100vh - 64px)}
+  .sidebar{width:64px;background:#052a4b;color:#fff;padding:12px 8px;box-shadow:2px 0 0 rgba(0,0,0,0.06)}
+  .main{flex:1;padding:20px;overflow:auto}
+  .card{background:var(--card);border-radius:8px;padding:14px;margin-bottom:16px;box-shadow:0 1px 0 rgba(16,24,40,0.04);border:1px solid var(--glass)}
+  .hdr-row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .title{font-size:18px;font-weight:600}
+  .muted{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--blue);color:#fff;border:none;padding:8px 12px;border-radius:6px;cursor:pointer}
+  .btn.ghost{background:#fff;border:1px solid var(--glass);color:#333}
+  .search{flex:1;padding:8px;border-radius:6px;border:1px solid #e5e7eb}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px 8px;border-bottom:1px solid #eef2f7;text-align:left;vertical-align:top}
+  th{background:#f8fafc;color:var(--muted);font-weight:600;font-size:12px}
+  tr:hover td{background:#fbfdff}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;color:#fff;font-weight:600;font-size:12px}
+  .badge.ok{background:var(--success)}
+  .badge.warning{background:var(--warning)}
+  .badge.danger{background:var(--danger)}
+  .badge.gray{background:#9ca3af}
+  .panel{position:fixed;right:0;top:64px;height:calc(100% - 64px);width:420px;background:#fff;box-shadow:-8px 0 30px rgba(2,6,23,0.12);padding:18px;transform:translateX(110%);transition:transform .22s ease;z-index:60;overflow:auto}
+  .panel.open{transform:translateX(0)}
+  .field{margin-bottom:12px}
+  label{display:block;font-size:13px;margin-bottom:6px;color:#374151}
+  select, textarea, input[type="text"]{width:100%;padding:8px;border-radius:6px;border:1px solid #e5e7eb;font-size:14px}
+  textarea{min-height:90px;resize:vertical}
+  .small{font-size:12px;color:var(--muted)}
+  .row{display:flex;gap:8px}
+  .col{flex:1}
+  .icon-btn{background:#f3f4f6;border:1px solid var(--glass);padding:6px 8px;border-radius:6px;cursor:pointer}
+  .stats{display:flex;gap:12px;align-items:center}
+  .stat{background:#fff;padding:10px;border-radius:8px;min-width:140px;text-align:left}
+  .stat h3{margin:0;color:var(--blue)}
+  .file-list{margin-top:8px;border-radius:6px;padding:8px;background:#fbfdff;border:1px dashed #dbeafe}
+  footer{padding:12px 18px;color:var(--muted);font-size:13px}
+  @media (max-width:900px){ .panel{width:100%;top:56px;height:calc(100% - 56px)} .sidebar{display:none} }
+  .pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px}
+  .pill{background:#f8fafc;padding:6px 10px;border-radius:999px;border:1px solid var(--glass);font-size:13px}
+  .finding{padding:10px;margin-bottom:8px;border-radius:6px;background:#fff;border-left:6px solid #ddd}
+  .muted-note{font-size:13px;color:#6b7280;margin-top:8px}
+  .audit{font-size:12px;color:#475569}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="brand">SiAF‑RP — Prototipo (Acto → Veredicto)</div>
+      <div id="actHeaderMuted" class="muted">Seleccione un acto para iniciar</div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="small-muted">Usuario: Juan Doe Perez</div>
+      <div style="width:36px;height:36px;border-radius:999px;background:#fff;color:var(--blue);display:flex;align-items:center;justify-content:center">JP</div>
+    </div>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar card">
+      <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+        <div style="width:40px;height:40px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:700">A</div>
+        <div class="icon-btn">☰</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Actos de disposición</div>
+            <div class="muted">Seleccione el acto que contiene los bienes a inspeccionar</div>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="finalizeAct()">Finalizar Verificación</button>
+            <button class="btn ghost" onclick="reopenAct()">Reabrir Verificación</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:12px;align-items:center">
+          <div>
+            <div class="small-muted">Acto</div>
+            <select id="selectAct" onchange="onActChange()"></select>
+          </div>
+          <div>
+            <div class="small-muted">Proceso</div>
+            <select id="selectProcess" onchange="renderTable()"></select>
+          </div>
+          <div>
+            <div class="small-muted">Institución</div>
+            <select id="selectInstitution" onchange="renderTable()"></select>
+          </div>
+          <div style="min-width:260px">
+            <div class="small-muted">Buscar</div>
+            <input id="search" class="search" placeholder="Buscar por código o descripción..." oninput="renderTable()" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Lista de bienes (Acto seleccionado)</div>
+            <div id="actInfo" class="muted small">—</div>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <div class="small-muted">Bienes en acto</div>
+              <h3 id="totalCount">0</h3>
+              <p id="evaluatedCount" class="small-muted">Evaluados: 0</p>
+            </div>
+            <div class="stat">
+              <div class="small-muted">Progreso</div>
+              <div class="progress" style="height:10px;background:#e6eefc;border-radius:999px;overflow:hidden"><i id="progressBar" style="display:block;height:100%;background:linear-gradient(90deg,#0b57a4,#43a5f5);width:0%"></i></div>
+              <p class="small" id="progressText" style="margin:6px 0 0">0%</p>
+            </div>
+            <div class="stat">
+              <div class="small-muted">Hallazgos Alta</div>
+              <h3 id="alerts">0</h3>
+            </div>
+          </div>
+        </div>
+
+        <div style="overflow:auto;margin-top:12px">
+          <table id="goodsTable">
+            <thead>
+              <tr>
+                <th style="width:36px"><input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" /></th>
+                <th style="width:44px">N°</th>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Valor (S/.)</th>
+                <th>Ubicación</th>
+                <th>Estado</th>
+                <th>Obs.</th>
+                <th style="width:140px">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <div class="small-muted">Filas por página:</div>
+          <select id="pageSize" onchange="renderTable()"><option>5</option><option selected>10</option><option>20</option></select>
+          <button class="pill" onclick="prevPage()">‹ Anterior</button>
+          <div id="pageInfo" class="pill">1 / 1</div>
+          <button class="pill" onclick="nextPage()">Siguiente ›</button>
+        </div>
+      </section>
+
+      <section id="resumenHallazgos" class="card">
+        <div class="hdr-row">
+          <div>
+            <div class="title">Resumen de Hallazgos (del acto finalizado)</div>
+            <div class="muted small">Se genera automáticamente cuando finalizas la verificación del acto</div>
+          </div>
+          <div>
+            <button class="btn ghost" onclick="renderFindings()">Refrescar</button>
+            <button class="btn" onclick="exportFindingsCSV()">Exportar hallazgos</button>
+          </div>
+        </div>
+        <div id="findingsList" style="margin-top:12px"></div>
+      </section>
+
+      <section id="recomendacionFinal" class="card">
+        <div class="title">Recomendación / Veredicto final</div>
+        <div class="small-muted" style="margin-top:6px">La recomendación se crea al finalizar la verificación. Aquí puedes editar o confirmar el veredicto.</div>
+
+        <div style="margin-top:12px">
+          <label>Veredicto</label>
+          <select id="finalVerdict">
+            <option value="">-- No emitido --</option>
+            <option>Aprobado</option>
+            <option>Rechazado</option>
+            <option>Extinción de Acto</option>
+            <option>Archivamiento</option>
+            <option>Pendiente</option>
+          </select>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Detalle</label>
+          <textarea id="finalDetail" placeholder="Detalle del veredicto / justificación..."></textarea>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="autoCreateTasks" /> Generar tareas para hallazgos >= Media</label>
+          <div style="margin-left:auto">
+            <button class="btn ghost" onclick="clearRecommendation()">Limpiar</button>
+            <button class="btn" onclick="saveRecommendation()">Guardar veredicto</button>
+          </div>
+        </div>
+
+        <div id="auditTrail" class="muted-note" style="margin-top:12px"></div>
+      </section>
+
+      <footer class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="small-muted">Demo — Todo en memoria — No guarda cambios persistentes</div>
+          <div class="small-muted">Usuario: Juan Doe Perez</div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <aside id="detailPanel" class="panel" aria-hidden="true">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div style="font-weight:700" id="detailTitle">Bien — 000</div>
+      <div style="display:flex;gap:8px">
+        <div class="small-muted" id="currentStatusBadge"></div>
+        <button class="icon-btn" onclick="closePanel()">✕</button>
+      </div>
+    </div>
+
+    <div class="small-muted" style="margin-bottom:12px">Edición rápida (selects). Al cerrar el acto se genera el resumen y veredicto.</div>
+
+    <div class="field">
+      <label>Cumplimiento de finalidad</label>
+      <select id="cumplimiento">
+        <option value="">-- seleccionar --</option>
+        <option value="Cumple Finalidad">Cumple Finalidad</option>
+        <option value="NO Cumple Finalidad">NO Cumple Finalidad</option>
+        <option value="No Utilizado">No Utilizado</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Ubicación</label>
+      <select id="ubicacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Localizado sin daño">Localizado sin daño</option>
+        <option value="Con daño">Con daño</option>
+        <option value="No Localizado">No Localizado</option>
+        <option value="Cedido a tercero">Cedido a tercero</option>
+      </select>
+    </div>
+
+    <div class="row" style="margin-bottom:12px">
+      <div class="col field">
+        <label>Mantenimiento y conservación</label>
+        <select id="mantenimiento">
+          <option value="">-- seleccionar --</option>
+          <option value="Con Mantenimiento">Con Mantenimiento</option>
+          <option value="Sin Mantenimiento">Sin Mantenimiento</option>
+        </select>
+      </div>
+      <div class="col field">
+        <label>Seguro del BMP</label>
+        <select id="seguro">
+          <option value="">-- seleccionar --</option>
+          <option value="BMP Asegurado">BMP Asegurado</option>
+          <option value="BMP Sin Seguro">BMP Sin Seguro</option>
+          <option value="No Aplica">No Aplica</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Estado de conservación</label>
+      <select id="estadoConservacion">
+        <option value="">-- seleccionar --</option>
+        <option value="Bueno">Bueno</option>
+        <option value="Regular">Regular</option>
+        <option value="Malo">Malo</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Observaciones / Hallazgos</label>
+      <textarea id="observaciones" placeholder="Ingrese hallazgos, acciones requeridas o evidencia..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Evidencias (simulado)</label>
+      <div class="file-list" id="evidenceArea">imagen-01.jpg · imagen-02.jpg</div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn ghost" onclick="closePanel()">Cancelar</button>
+      <button class="btn" onclick="saveDetail()">Guardar evaluación</button>
+    </div>
+  </aside>
+
+<script>
+/* Datos en memoria: procesos, instituciones, actos y bienes (cada bien pertence a un acto) */
+const demoProcesses = [{ id: 'P-001', name: 'Donación - Proceso A' }, { id: 'P-002', name: 'Transferencia - Proceso B' }];
+const demoInstitutions = [{ id: 'I-001', name: 'MINISTERIO DE TRANSPORTE Y COMUNICACIONES' }, { id: 'I-002', name: 'HOSPITAL MARÍA AUXILIADORA' }];
+
+const acts = [
+  { id: 'A-001', name: 'Acto 001 — Donación A', process:'P-001', institution:'I-001', created_at: '2026-01-05T09:00:00Z', created_by:'usuario_demo', finalized:false, verdict:'', findings:[], audit:[] },
+  { id: 'A-002', name: 'Acto 002 — Donación B', process:'P-001', institution:'I-002', created_at: '2026-01-07T11:30:00Z', created_by:'usuario_demo', finalized:false, verdict:'', findings:[], audit:[] }
+];
+
+let goods = [
+  {id:1, act:'A-001', process:'P-001', institution:'I-001', codigo:'123456789132', desc:'Camioneta pick up 4x4', valor:12000, ubicacion:'Patio maniobras', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+  {id:2, act:'A-001', process:'P-001', institution:'I-001', codigo:'32456789123', desc:'Camilla metálica', valor:800, ubicacion:'Patio maniobras', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Falta rueda', evaluated:true},
+  {id:3, act:'A-002', process:'P-001', institution:'I-002', codigo:'54238176345', desc:'Balanza mecánica', valor:300, ubicacion:'Almacén', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false},
+  {id:4, act:'A-001', process:'P-001', institution:'I-001', codigo:'202501234567', desc:'Laptops Lenovo', valor:500, ubicacion:'Almacén', cumplimiento:'Cumple Finalidad', mantenimiento:'Con Mantenimiento', seguro:'BMP Asegurado', estadoConservacion:'Bueno', observaciones:'Sin hallazgos', evaluated:true},
+  {id:5, act:'A-002', process:'P-001', institution:'I-002', codigo:'202501234568', desc:'Silla de ruedas', valor:250, ubicacion:'Almacén', cumplimiento:'NO Cumple Finalidad', mantenimiento:'Sin Mantenimiento', seguro:'BMP Sin Seguro', estadoConservacion:'Malo', observaciones:'Requiere reparación', evaluated:true},
+  {id:6, act:'A-001', process:'P-001', institution:'I-001', codigo:'202501234569', desc:'Monitor 24"', valor:350, ubicacion:'Almacén', cumplimiento:'', mantenimiento:'', seguro:'', estadoConservacion:'', observaciones:'', evaluated:false}
+];
+
+/* UI state */
+let selectedActId = acts[0].id;
+let currentPage = 1;
+let pageSize = 10;
+let selectedId = null;
+
+/* Derivados y reglas */
+function computeStatus(g){
+  if(!g) return 'No verificado';
+  const bad = (g.ubicacion === 'No Localizado' || g.estadoConservacion === 'Malo' || g.cumplimiento === 'NO Cumple Finalidad' || g.mantenimiento === 'Sin Mantenimiento' || g.seguro === 'BMP Sin Seguro');
+  if(bad) return 'En riesgo';
+  const partial = (g.ubicacion === 'Con daño' || g.estadoConservacion === 'Regular' || g.cumplimiento === 'No Utilizado');
+  if(partial) return 'Revisar';
+  const allBlank = !g.cumplimiento && !g.ubicacion && !g.mantenimiento && !g.seguro && !g.estadoConservacion;
+  if(allBlank) return 'No verificado';
+  return 'OK';
+}
+function severityFromStatus(status){
+  if(status === 'En riesgo') return 'Alta';
+  if(status === 'Revisar') return 'Media';
+  if(status === 'OK') return 'Baja';
+  return 'Baja';
+}
+
+/* Init UI */
+function initUI(){
+  const actSel = document.getElementById('selectAct');
+  actSel.innerHTML = '';
+  acts.forEach(a => actSel.add(new Option(a.name, a.id)));
+  actSel.value = selectedActId;
+
+  const psel = document.getElementById('selectProcess');
+  psel.innerHTML = '';
+  demoProcesses.forEach(p=> psel.add(new Option(p.name, p.id)));
+  document.getElementById('selectProcess').value = '';
+
+  const isel = document.getElementById('selectInstitution');
+  isel.innerHTML = '';
+  isel.add(new Option('Todas las instituciones',''));
+  demoInstitutions.forEach(i=> isel.add(new Option(i.name, i.id)));
+  document.getElementById('selectInstitution').value = '';
+
+  renderActHeader();
+  renderTable();
+  renderFindings();
+  updateSummary();
+}
+
+/* Act header */
+function renderActHeader(){
+  const act = acts.find(a=>a.id===selectedActId);
+  const header = document.getElementById('actHeaderMuted');
+  const info = document.getElementById('actInfo');
+  if(!act){ header.textContent = 'Seleccione un acto'; info.textContent='—'; return; }
+  header.textContent = `${act.id} · ${act.name} · ${act.institution} · Creado: ${new Date(act.created_at).toLocaleString()}`;
+  info.textContent = `Estado: ${act.finalized ? 'Finalizado' : 'En verificación'} · Veredicto: ${act.verdict || '—'}`;
+}
+
+/* Table rendering - shows goods for selected act */
+function renderTable(){
+  pageSize = parseInt(document.getElementById('pageSize').value,10) || 10;
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const processFilter = document.getElementById('selectProcess').value;
+  const institutionFilter = document.getElementById('selectInstitution').value;
+
+  selectedActId = document.getElementById('selectAct').value;
+  const filtered = goods.filter(g => g.act === selectedActId)
+    .filter(g => (!processFilter || g.process === processFilter))
+    .filter(g => (!institutionFilter || g.institution === institutionFilter))
+    .filter(g => !q || g.codigo.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q));
+
+  const total = Math.max(1, filtered.length);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  if(currentPage > pages) currentPage = pages;
+  const start = (currentPage -1)*pageSize;
+  const visible = filtered.slice(start, start+pageSize);
+
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  visible.forEach(g=>{
+    const status = computeStatus(g);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" class="sel" data-id="${g.id}" /></td>
+      <td>${String(g.id).padStart(2,'0')}</td>
+      <td><strong>${g.codigo}</strong></td>
+      <td>${g.desc}</td>
+      <td>S/. ${g.valor.toFixed(2)}</td>
+      <td>${g.ubicacion || '<span class="small-muted">—</span>'}</td>
+      <td>${statusBadgeHtml(status)}</td>
+      <td>${g.observaciones ? (g.observaciones.length>60 ? g.observaciones.substr(0,57)+'...' : g.observaciones) : '<span class="small-muted">—</span>'}</td>
+      <td>${renderActionButtons(g)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('pageInfo').textContent = `${currentPage} / ${pages}`;
+  renderActHeader();
+  updateSummary();
+}
+
+/* Action buttons disabled when act finalized */
+function renderActionButtons(g){
+  const act = acts.find(a=>a.id === g.act);
+  const locked = act && act.finalized;
+  const btn = `<button class="icon-btn" ${locked ? 'disabled title="Acto finalizado"' : `onclick="openPanel(${g.id})"`}>Evaluar</button>`;
+  return btn;
+}
+
+function prevPage(){ if(currentPage>1){ currentPage--; renderTable(); } }
+function nextPage(){ 
+  const filtered = goods.filter(g=> g.act === selectedActId );
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if(currentPage < pages){ currentPage++; renderTable(); }
+}
+
+/* Status visual */
+function statusBadgeHtml(status){
+  if(status==='OK') return '<span class="badge ok">OK</span>';
+  if(status==='Revisar') return '<span class="badge warning">Revisar</span>';
+  if(status==='En riesgo') return '<span class="badge danger">En riesgo</span>';
+  return '<span class="badge gray">No verificado</span>';
+}
+function updateSummary(){
+  const actGoods = goods.filter(g=> g.act === selectedActId);
+  const totalAll = actGoods.length;
+  const evaluated = actGoods.filter(g=> g.evaluated).length;
+  const alerts = actGoods.filter(g => computeStatus(g) === 'En riesgo').length;
+  const pct = Math.round((evaluated / (totalAll||1)) * 100);
+  document.getElementById('totalCount').textContent = totalAll;
+  document.getElementById('evaluatedCount').textContent = 'Evaluados: ' + evaluated;
+  document.getElementById('alerts').textContent = alerts;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = pct + '%';
+}
+
+/* Panel detalle */
+function openPanel(id){
+  const g = goods.find(x=>x.id===id);
+  if(!g) return;
+  const act = acts.find(a=>a.id === g.act);
+  if(act && act.finalized){ return alert('Este acto ya fue finalizado. Reabre la verificación para editar.'); }
+
+  selectedId = id;
+  document.getElementById('detailTitle').textContent = `Bien — ${String(g.id).padStart(2,'0')} · ${g.codigo}`;
+  document.getElementById('cumplimiento').value = g.cumplimiento || '';
+  document.getElementById('ubicacion').value = g.ubicacion || '';
+  document.getElementById('mantenimiento').value = g.mantenimiento || '';
+  document.getElementById('seguro').value = g.seguro || '';
+  document.getElementById('estadoConservacion').value = g.estadoConservacion || '';
+  document.getElementById('observaciones').value = g.observaciones || '';
+  document.getElementById('evidenceArea').textContent = 'imagen-0'+(g.id%4+1)+'.jpg · imagen-0'+(g.id%5+1)+'.jpg';
+  updateStatusBadge(g);
+  document.getElementById('detailPanel').classList.add('open');
+  document.getElementById('detailPanel').setAttribute('aria-hidden','false');
+}
+function closePanel(){
+  document.getElementById('detailPanel').classList.remove('open');
+  document.getElementById('detailPanel').setAttribute('aria-hidden','true');
+  selectedId = null;
+}
+function updateStatusBadge(g){
+  const el = document.getElementById('currentStatusBadge');
+  el.innerHTML = statusBadgeHtml(computeStatus(g));
+}
+function saveDetail(){
+  if(!selectedId) return;
+  const g = goods.find(x=>x.id===selectedId);
+  g.cumplimiento = document.getElementById('cumplimiento').value;
+  g.ubicacion = document.getElementById('ubicacion').value;
+  g.mantenimiento = document.getElementById('mantenimiento').value;
+  g.seguro = document.getElementById('seguro').value;
+  g.estadoConservacion = document.getElementById('estadoConservacion').value;
+  g.observaciones = document.getElementById('observaciones').value.trim();
+  g.evaluated = true;
+  renderTable();
+  closePanel();
+}
+
+/* Findigns generation but per-act; only after finalization */
+function detectFindingsForAct(actId){
+  const actGoods = goods.filter(g=> g.act === actId);
+  const results = [];
+  actGoods.forEach(g=>{
+    const status = computeStatus(g);
+    if(status === 'En riesgo' || status === 'Revisar'){
+      const sev = severityFromStatus(status);
+      results.push({
+        id: `F-${g.id}-${Date.now().toString().slice(-4)}`,
+        goodId: g.id,
+        title: `${g.desc} — ${g.codigo}`,
+        description: g.observaciones || `Revisión automática: estado ${status}`,
+        severity: sev,
+        created_at: new Date().toISOString(),
+        evidence: []
+      });
+    }
+  });
+  return results;
+}
+function renderFindings(){
+  const act = acts.find(a=>a.id === selectedActId);
+  const container = document.getElementById('findingsList');
+  container.innerHTML = '';
+  if(!act || !act.finalized){
+    container.innerHTML = '<div class="small-muted">Resumen disponible al finalizar la verificación del acto.</div>'; return;
+  }
+  const list = act.findings || [];
+  if(list.length === 0){
+    container.innerHTML = '<div class="small-muted">No hay hallazgos en este acto.</div>'; return;
+  }
+  list.forEach(f=>{
+    const div = document.createElement('div');
+    div.className = 'finding';
+    div.style.borderLeft = f.severity==='Alta' ? '6px solid #e02424' : (f.severity==='Media' ? '6px solid #f59e0b' : '6px solid #1b8a3e');
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between">
+        <div style="font-weight:600">${f.title}</div>
+        <div class="small-muted">${new Date(f.created_at).toLocaleString()}</div>
+      </div>
+      <div style="margin-top:6px;color:#374151">${f.description}</div>
+      <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+        <span class="badge ${f.severity==='Alta'?'danger':(f.severity==='Media'?'warning':'ok')}">${f.severity}</span>
+        <button class="icon-btn" onclick="openPanel(${f.goodId})">Abrir evaluación</button>
+        <button class="icon-btn" onclick="createTaskFromFinding('${f.id}')">Crear tarea</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+/* Finalizar verificación del acto */
+function finalizeAct(){
+  const act = acts.find(a=>a.id === selectedActId);
+  if(!act) return alert('Selecciona un acto.');
+  const actGoods = goods.filter(g=> g.act === selectedActId);
+  if(actGoods.length === 0) return alert('El acto no contiene bienes.');
+
+  const notEval = actGoods.filter(g=> !g.evaluated);
+  if(notEval.length > 0){
+    const codes = notEval.map(x=> x.codigo).slice(0,6).join(', ');
+    const msg = `Quedan ${notEval.length} bienes sin evaluar: ${codes}${notEval.length>6?' ...':''}.\n\n¿Deseas forzar la finalización de la verificación? Si no, termina las evaluaciones primero.`;
+    if(!confirm(msg)) return;
+  }
+
+  // generar hallazgos y pedir veredicto
+  const findings = detectFindingsForAct(selectedActId);
+  act.findings = findings;
+  // solicitar veredicto y detalle (simple prompt flow)
+  const options = ['Aprobado','Rechazado','Extinción de Acto','Archivamiento','Pendiente'];
+  let choice = prompt(`Ingrese veredicto final para ${act.id} (opciones: ${options.join(' / ')}). Dejar vacío para "Pendiente".`);
+  if(choice === null) return; // cancel
+  choice = choice.trim() || 'Pendiente';
+  if(!options.includes(choice)){
+    if(!confirm(`Veredicto "${choice}" no coincide con opciones estándar. Guardar de todas formas?`)) return;
+  }
+  let detail = prompt('Detalle o justificación del veredicto (mínimo 15 caracteres):','');
+  if(detail === null) detail = '';
+  if(choice.toLowerCase().includes('extinción') && detail.trim().length < 40){
+    if(!confirm('Para "Extinción" se recomienda justificar con al menos 40 caracteres. ¿Deseas continuar?')) { return; }
+  }
+
+  act.verdict = choice;
+  act.finalized = true;
+  act.audit = act.audit || [];
+  act.audit.push({ user:'usuario_demo', action:'finalizar', at: new Date().toISOString(), note:`veredicto:${choice}` });
+  // optional auto-create tasks if many findings (simulado)
+  // persist "veredict detail" in act
+  act.verdict_detail = detail;
+  renderActHeader();
+  renderFindings();
+  renderTable();
+  updateAuditUI();
+  alert(`Acto ${act.id} finalizado. Hallazgos generados: ${findings.length}. Veredicto: ${choice}`);
+}
+
+/* Reabrir verificación */
+function reopenAct(){
+  const act = acts.find(a=>a.id === selectedActId);
+  if(!act) return alert('Selecciona un acto.');
+  if(!act.finalized) return alert('El acto no está finalizado.');
+  if(!confirm('Reabrir verificación quitará el bloqueo y permitirá editar bienes otra vez. ¿Continuar?')) return;
+  act.finalized = false;
+  act.verdict = '';
+  act.findings = [];
+  act.audit.push({ user:'usuario_demo', action:'reabrir', at: new Date().toISOString() });
+  renderActHeader();
+  renderFindings();
+  renderTable();
+  updateAuditUI();
+}
+
+/* Tasks / Recommendation actions (simulado) */
+function createTaskFromFinding(fid){
+  const f = (acts.find(a=>a.id===selectedActId) || {}).findings?.find(x=>x.id===fid);
+  if(!f) return alert('Hallazgo no encontrado.');
+  const t = { id: 'T-' + Math.floor(Math.random()*99999), findingId: f.id, title: 'Atender: ' + f.title, status:'todo' };
+  alert('Tarea creada (simulada): ' + JSON.stringify(t));
+}
+
+/* Recommendation save (edición post-finalización) */
+function saveRecommendation(){
+  const act = acts.find(a=>a.id===selectedActId);
+  if(!act || !act.finalized) return alert('Solo se puede guardar el veredicto cuando el acto esté finalizado.');
+  const v = document.getElementById('finalVerdict').value;
+  const d = document.getElementById('finalDetail').value.trim();
+  if(!v) return alert('Selecciona un veredicto.');
+  if(v.toLowerCase().includes('extinción') && d.length < 40) return alert('Para extinción, detalle con al menos 40 caracteres.');
+  act.verdict = v;
+  act.verdict_detail = d;
+  act.audit.push({ user:'usuario_demo', action:'guardar_veredicto', at: new Date().toISOString(), note:`${v}` });
+  updateAuditUI();
+  renderActHeader();
+  alert('Veredicto guardado (simulado).');
+}
+
+/* Export findings CSV for current act */
+function exportFindingsCSV(){
+  const act = acts.find(a=>a.id===selectedActId);
+  if(!act || !act.finalized || !act.findings || act.findings.length===0) return alert('No hay hallazgos para exportar.');
+  const header = 'id,goodId,title,severity,description,created_at';
+  const csv = [header].concat(act.findings.map(f=>`${f.id},${f.goodId},"${f.title.replace(/"/g,'""')}",${f.severity},"${f.description.replace(/"/g,'""')}","${f.created_at}"`)).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = `hallazgos_${selectedActId}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* Bulk mark evaluated */
+function bulkMarkEvaluated(){
+  const checked = Array.from(document.querySelectorAll('.sel:checked')).map(ch=>parseInt(ch.dataset.id));
+  if(checked.length===0){ return alert('Seleccione al menos un bien.'); }
+  const act = acts.find(a=>a.id===selectedActId);
+  if(act && act.finalized) return alert('Acto finalizado — no se puede modificar.');
+  checked.forEach(id=>{
+    const g = goods.find(x=>x.id===id);
+    if(g){ g.evaluated = true; if(!g.observaciones) g.observaciones = 'Evaluado en lote (sin observaciones)'; }
+  });
+  renderTable();
+  alert(checked.length + ' bienes marcados como evaluados.');
+}
+
+/* Utils */
+function toggleSelectAll(cb){
+  const sel = document.querySelectorAll('.sel');
+  sel.forEach(s=>s.checked = cb.checked);
+}
+function onActChange(){ selectedActId = document.getElementById('selectAct').value; renderActHeader(); renderTable(); renderFindings(); updateAuditUI(); }
+function exportVisibleCSV(){
+  const filtered = goods.filter(g => g.act === selectedActId );
+  if(filtered.length===0) return alert('No hay filas para exportar.');
+  const rows = filtered.map(g=>({ id:g.id, codigo:g.codigo, descripcion:g.desc, valor:g.valor, ubicacion:g.ubicacion, cumplimiento:g.cumplimiento, mantenimiento:g.mantenimiento, seguro:g.seguro, estadoConservacion:g.estadoConservacion, observaciones:g.observaciones, status:computeStatus(g) }));
+  const header = Object.keys(rows[0]).join(',');
+  const csv = [header].concat(rows.map(r=>Object.values(r).map(v=>`"${String((v||'')).replace(/"/g,'""')}"`).join(','))).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'bienes_acto.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+function simulateVerify(){ alert('Simulación: Verificación enviada (demo).'); }
+function resetDemo(){ if(!confirm('Resetear demo?')) return; location.reload(); }
+function clearRecommendation(){ document.getElementById('finalVerdict').value=''; document.getElementById('finalDetail').value=''; }
+
+/* Audit trail UI */
+function updateAuditUI(){
+  const act = acts.find(a=>a.id===selectedActId);
+  const el = document.getElementById('auditTrail');
+  if(!act) { el.innerHTML = ''; return; }
+  const lines = (act.audit || []).slice().reverse().map(x=> `${new Date(x.at).toLocaleString()} · ${x.user} · ${x.action} ${x.note? '· '+x.note : ''}`);
+  el.innerHTML = lines.length ? ('Historial: ' + lines.join(' | ')) : 'Historial vacío';
+}
+
+/* Init */
+initUI();
+</script>
+</body>
+</html>
